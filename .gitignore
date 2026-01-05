@@ -39,4 +39,4 @@ dist-ssr
 # Sensitive files
 **/secrets/
 **/*secret*
-**/*credentials*
+**/*credentials*container/.mcp.json
