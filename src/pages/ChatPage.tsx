@@ -70,6 +70,16 @@ export function ChatPage() {
     githubPat: '',
   });
 
+  // Get or generate account ID
+  const getAccountId = () => {
+    let accountId = localStorage.getItem('agentAccountId');
+    if (!accountId) {
+      accountId = `user-${crypto.randomUUID()}`;
+      localStorage.setItem('agentAccountId', accountId);
+    }
+    return accountId;
+  };
+
   // Handle initial prompt from navigation state
   useEffect(() => {
     if (location.state?.initialPrompt && !sessionId) {
@@ -209,6 +219,7 @@ export function ChatPage() {
         body: JSON.stringify({ 
           prompt, 
           sessionId: selectedSessionId,
+          accountId: getAccountId(),
           credentials: {
             anthropicApiKey: credentials.anthropicApiKey,
             githubEmail: credentials.githubEmail,
@@ -383,6 +394,15 @@ export function ChatPage() {
               <h2 className="text-xs font-mono font-bold uppercase text-gray-900">Credentials</h2>
             </div>
 
+            {/* Warning if session is active */}
+            {messages.length > 0 && !isSessionArchived() && (
+              <div className="p-4 bg-yellow-50 border border-yellow-300 rounded mb-6">
+                <p className="font-mono text-xs text-yellow-800">
+                  ⚠ Credentials cannot be changed while a session is active. Start a new chat to use different credentials.
+                </p>
+              </div>
+            )}
+
             {/* Form content */}
             <div className="border border-gray-300 bg-white p-6">
               <div className="space-y-6">
@@ -396,7 +416,8 @@ export function ChatPage() {
                       value={credentials.anthropicApiKey}
                       onChange={(e) => setCredentials({ ...credentials, anthropicApiKey: e.target.value })}
                       placeholder="sk-..."
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200"
+                      disabled={messages.length > 0 && !isSessionArchived()}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                 )}
@@ -417,7 +438,8 @@ export function ChatPage() {
                       value={credentials.githubEmail}
                       onChange={(e) => setCredentials({ ...credentials, githubEmail: e.target.value })}
                       placeholder="your@email.com"
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200"
+                      disabled={messages.length > 0 && !isSessionArchived()}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                 )}
@@ -431,7 +453,8 @@ export function ChatPage() {
                       value={credentials.githubName}
                       onChange={(e) => setCredentials({ ...credentials, githubName: e.target.value })}
                       placeholder="Your GitHub Name"
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200"
+                      disabled={messages.length > 0 && !isSessionArchived()}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                 )}
@@ -445,7 +468,8 @@ export function ChatPage() {
                       value={credentials.githubPat}
                       onChange={(e) => setCredentials({ ...credentials, githubPat: e.target.value })}
                       placeholder="ghp_..."
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200"
+                      disabled={messages.length > 0 && !isSessionArchived()}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 font-mono text-sm focus:outline-none focus:border-gray-900 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                 )}

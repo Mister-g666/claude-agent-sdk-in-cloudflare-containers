@@ -80,7 +80,7 @@ app.post("/query", async (c) => {
     console.log("[Query V2] Incoming request");
     const body = await c.req.json().catch(() => ({}));
     const prompt = body.query || body.prompt;
-    const accountId = body.accountId || "default";
+    const accountId = body.accountId || body.credentials.GITHUB_EMAIL || `anonymous-${crypto.randomUUID()}`;
     let sessionId = body.sessionId;
     const credentials = body.credentials || {};
 
