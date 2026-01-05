@@ -114,7 +114,7 @@ export function AgentInterface() {
     setError(null);
 
     try {
-      const res = await fetch('/queryv2', {
+      const res = await fetch('/query', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -212,9 +212,9 @@ export function AgentInterface() {
         <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-6 py-4 shadow-sm">
           <div className="max-w-6xl mx-auto flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Claude Agent</h1>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Claude Agent SDK IN CLOUDFLARE CONTAINERS</h1>
               <p className="text-slate-600 dark:text-slate-400 text-sm mt-1">
-                Manage and access your conversation sessions
+                Run multiple remote Claude Agents in parallel with Cloudflare Containers
               </p>
             </div>
             <button

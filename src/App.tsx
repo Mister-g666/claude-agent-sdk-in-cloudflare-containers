@@ -5,7 +5,7 @@ import { ChatPage } from './pages/ChatPage'
 function App() {
   return (
     <Router>
-      <div className="h-screen w-screen overflow-hidden">
+      <div className="h-screen w-screen overflow-hidden bg-gray-50">
         <Routes>
           <Route path="/" element={<SessionsPage />} />
           <Route path="/chat" element={<ChatPage />} />

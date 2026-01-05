@@ -4,14 +4,14 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "claude-agent-sdk-cloudflare-with-react",
+	"name": "claude-agent-sdk-in-cloudflare-containers",
 	"main": "worker/index.ts",
 	"compatibility_date": "2025-12-30",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
-		"not_found_handling": "single-page-application"
+		"not_found_handling": "single-page-application",
 	},
 	"observability": {
 		"enabled": true

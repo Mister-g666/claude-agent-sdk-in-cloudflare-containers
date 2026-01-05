@@ -1,5 +1,5 @@
 {
-	"name": "claude-agent-sdk-cloudflare-with-react",
+	"name": "claude-agent-sdk-in-cloudflare-containers",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
@@ -16,6 +16,7 @@
 		"@cloudflare/containers": "^0.0.31",
 		"@tailwindcss/vite": "^4.1.18",
 		"hono": "^4.0.0",
+		"lucide-react": "^0.562.0",
 		"react": "^19.1.1",
 		"react-dom": "^19.1.1",
 		"react-router-dom": "^7.0.0",

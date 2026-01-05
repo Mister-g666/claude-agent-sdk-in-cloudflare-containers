@@ -5,15 +5,21 @@ export class AgentContainer extends Container {
   defaultPort = 8081;
   sleepAfter = "5m";
 
-  constructor(ctx: DurableObjectState<{}>, env: any) {
+  constructor(ctx: DurableObjectState<object>, env: Env) {
     super(ctx, env);
     console.log("[Container] Initializing with env vars:", {
-      ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY || env.CLAUDE_CODE_OAUTH_TOKEN || "",
-      MODEL: env.MODEL || "claude-sonnet-4-5",
+      ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY || "",
+      MODEL: env.MODEL || "claude-haiku-4-5",
+      GITHUB_EMAIL: env.GITHUB_EMAIL || "",
+      GITHUB_NAME: env.GITHUB_NAME || "",
+      GITHUB_PAT: env.GITHUB_PAT || "",
     });
     this.envVars = {
-      ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY || env.CLAUDE_CODE_OAUTH_TOKEN || "",
-      MODEL: env.MODEL || "claude-sonnet-4-5",
+      ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY || "",
+      MODEL: env.MODEL || "claude-haiku-4-5",
+      GITHUB_EMAIL: env.GITHUB_EMAIL || "",
+      GITHUB_NAME: env.GITHUB_NAME || "",
+      GITHUB_PAT: env.GITHUB_PAT || "",
     };
   }
 
@@ -25,10 +31,8 @@ export class AgentContainer extends Container {
     });
   }
 
-  override onStop(status: any) {
+  override onStop(): void {
     console.log("[Container] Stopped", {
-      reason: status?.reason,
-      exitCode: status?.exitCode,
       timestamp: new Date().toISOString()
     });
   }
@@ -41,76 +45,50 @@ export class AgentContainer extends Container {
   }
 }
 
-type Bindings = {
-  AGENT_CONTAINER: DurableObjectNamespace<AgentContainer>;
-  ANTHROPIC_API_KEY?: string;
-  CLAUDE_CODE_OAUTH_TOKEN?: string;
-  MODEL?: string;
-  ASSETS: any;
-};
-
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<{ Bindings: Env }>();
 
 app.get("/health", (c) => {
   return c.json({
     status: "healthy",
-    hasApiKey: !!(c.env?.ANTHROPIC_API_KEY || c.env?.CLAUDE_CODE_OAUTH_TOKEN),
+    hasApiKey: !!c.env?.ANTHROPIC_API_KEY,
     hasContainer: !!c.env?.AGENT_CONTAINER,
     timestamp: new Date().toISOString(),
   });
 });
 
-app.post("/query", async (c) => {
-  try {
-    if (!c.env.ANTHROPIC_API_KEY && !c.env.CLAUDE_CODE_OAUTH_TOKEN) {
-      return c.json({ error: "ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN must be set" }, 500);
-    }
-
-    const body = await c.req.json().catch(() => ({}));
-    const prompt = body.query || body.prompt;
-    const accountId = body.accountId || "default";
-
-    if (!prompt) {
-      return c.json({ error: "No prompt provided" }, 400);
-    }
-
-    const id = c.env.AGENT_CONTAINER.idFromName(accountId);
-    const instance = c.env.AGENT_CONTAINER.get(id);
-
-    await instance.startAndWaitForPorts({
-      ports: [8081],
-      startOptions: {
-        envVars: {
-          SESSION_GROUP_ID: accountId,
-        }
-      },
-    });
-
-    const containerRes = await instance.fetch(
-      new Request("http://container.internal/run", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt })
-      })
-    );
-
-    return c.newResponse(containerRes.body, containerRes);
-  } catch (error: any) {
-    console.error("[Query Error]", error);
-    return c.json({ error: error.message }, 500);
-  }
+app.get("/config", (c) => {
+  return c.json({
+    requiresApiKey: !c.env?.ANTHROPIC_API_KEY,
+    requiresGithubEmail: !c.env?.GITHUB_EMAIL,
+    requiresGithubName: !c.env?.GITHUB_NAME,
+    requiresGithubPat: !c.env?.GITHUB_PAT,
+    skills: [
+      { name: "codebase-architecture-analysis", description: "Analyzes codebase structure and generates ASCII diagrams" },
+      { name: "codebase-fix-and-pr", description: "Fixes bugs and creates pull requests automatically" },
+      { name: "configure-git-cli", description: "Configures git credentials for repository access" },
+      { name: "skill-test", description: "Internal tool for testing skill execution" }
+    ],
+    mcpServers: [
+      { name: "github", description: "Access to GitHub repositories, issues, and pull requests" },
+      { name: "weather", description: "Retrieves real-time weather information" }
+    ]
+  });
 });
 
-app.post("/queryv2", async (c) => {
+app.post("/query", async (c) => {
   try {
-    if (!c.env.ANTHROPIC_API_KEY && !c.env.CLAUDE_CODE_OAUTH_TOKEN) {
-      return c.json({ error: "ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN must be set" }, 500);
-    }
-
+    console.log("[Query V2] Incoming request");
     const body = await c.req.json().catch(() => ({}));
     const prompt = body.query || body.prompt;
     const accountId = body.accountId || "default";
     let sessionId = body.sessionId;
+    const credentials = body.credentials || {};
+
+    // Check for API key - either from credentials or environment
+    const apiKey = credentials.anthropicApiKey || c.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      return c.json({ error: "ANTHROPIC_API_KEY must be provided" }, 400);
+    }
 
     if (!prompt) {
       return c.json({ error: "No prompt provided" }, 400);
@@ -124,8 +102,11 @@ app.post("/queryv2", async (c) => {
       ports: [8081],
       startOptions: {
         envVars: {
-          ANTHROPIC_API_KEY: c.env.ANTHROPIC_API_KEY || c.env.CLAUDE_CODE_OAUTH_TOKEN || "",
-          MODEL: c.env.MODEL || "claude-sonnet-4-5",
+          ANTHROPIC_API_KEY: apiKey,
+          MODEL: c.env.MODEL || "claude-haiku-4-5",
+          GITHUB_EMAIL: credentials.githubEmail || c.env.GITHUB_EMAIL || "",
+          GITHUB_NAME: credentials.githubName || c.env.GITHUB_NAME || "",
+          GITHUB_PAT: credentials.githubPat || c.env.GITHUB_PAT || "",
         },
       },
     });
@@ -164,7 +145,7 @@ app.post("/queryv2", async (c) => {
               controller.close();
               ws.close();
             }
-            catch(e){
+            catch{
               console.log("Close stream error");
             }
           };
@@ -231,14 +212,11 @@ app.post("/queryv2", async (c) => {
         "Transfer-Encoding": "chunked",
       },
     });
-  } catch (error: any) {
-    console.error("[Query V2 Error]", error);
-    return c.json({ error: error.message }, 500);
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("[Query V2 Error]", errorMessage);
+    return c.json({ error: errorMessage }, 500);
   }
 });
-
-// Asset routes (must be last to avoid catching API routes)
-app.get("/", (c) => c.env.ASSETS.fetch(c.req.raw));
-app.get("/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 export default app;
